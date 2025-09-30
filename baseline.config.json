@@ -1,0 +1,30 @@
+{
+  "target": "widely-available",
+  "include": [
+    "**/*.{html,htm}",
+    "**/*.{css,scss,sass,less}",
+    "**/*.{js,jsx,mjs,cjs}",
+    "**/*.{ts,tsx}"
+  ],
+  "exclude": [
+    "node_modules/**",
+    "dist/**",
+    "build/**",
+    "**/*.{test,spec}.{js,ts,jsx,tsx}"
+  ],
+  "rules": {
+    "css": "error",
+    "javascript": "error",
+    "html": "error",
+    "typescript": "error"
+  },
+  "reporters": [
+    "console",
+    "html"
+  ],
+  "failOn": [
+    "error"
+  ],
+  "ignore": [],
+  "experimental": false
+}

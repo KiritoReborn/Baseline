@@ -1,0 +1,187 @@
+// 🛡️ Baseline Guard Jenkins Pipeline
+
+pipeline {
+    agent any
+    
+    parameters {
+        choice(
+            name: 'BASELINE_TARGET',
+            choices: ['widely-available', 'newly-available', 'baseline-2025'],
+            description: 'Baseline target level'
+        )
+        booleanParam(
+            name: 'GENERATE_REPORTS',
+            defaultValue: true,
+            description: 'Generate detailed HTML reports'
+        )
+    }
+    
+    environment {
+        NODE_VERSION = '18'
+        BASELINE_CONFIG = 'baseline.config.json'
+    }
+    
+    stages {
+        stage('📦 Setup') {
+            steps {
+                echo '🛡️ Setting up Baseline Guard pipeline...'
+                
+                // Install Node.js
+                tool name: 'NodeJS', type: 'jenkins.plugins.nodejs.tools.NodeJSInstallation'
+                
+                // Install dependencies
+                sh 'npm ci'
+                
+                // Install Baseline Guard globally
+                sh 'npm install -g baseline-guard'
+                
+                // Verify installation
+                sh 'baseline-guard --version'
+            }
+        }
+        
+        stage('🔍 Baseline Scan') {
+            parallel {
+                stage('Main Scan') {
+                    steps {
+                        echo '🛡️ Running main Baseline Guard scan...'
+                        
+                        script {
+                            def scanResult = sh(
+                                script: "baseline-guard scan --target ${params.BASELINE_TARGET} --format json --output baseline-results.json",
+                                returnStatus: true
+                            )
+                            
+                            // Store scan result for later use
+                            env.SCAN_RESULT = scanResult
+                        }
+                        
+                        // Generate JUnit XML for Jenkins integration
+                        sh 'baseline-guard scan --format junit --output baseline-results.xml'
+                    }
+                    post {
+                        always {
+                            // Publish test results
+                            publishTestResults(
+                                testResultsPattern: 'baseline-results.xml',
+                                allowEmptyResults: true
+                            )
+                        }
+                    }
+                }
+                
+                stage('Security Focus') {
+                    steps {
+                        echo '🔒 Running security-focused scan...'
+                        sh 'baseline-guard scan --filter security --format json --output security-baseline.json'
+                    }
+                }
+                
+                stage('Performance Focus') {
+                    steps {
+                        echo '⚡ Running performance-focused scan...'
+                        sh 'baseline-guard scan --filter performance --format json --output performance-baseline.json'
+                    }
+                }
+            }
+        }
+        
+        stage('📊 Generate Reports') {
+            when {
+                expression { params.GENERATE_REPORTS }
+            }
+            steps {
+                echo '📊 Generating detailed reports...'
+                
+                // Generate HTML report
+                sh 'baseline-guard scan --format html --output baseline-report.html'
+                
+                // Generate statistics
+                sh 'baseline-guard stats > baseline-stats.txt'
+                
+                // Archive artifacts
+                archiveArtifacts(
+                    artifacts: 'baseline-*.json,baseline-*.html,baseline-*.txt,security-*.json,performance-*.json',
+                    allowEmptyArchive: true
+                )
+            }
+        }
+        
+        stage('💬 Notifications') {
+            steps {
+                script {
+                    // Read scan results
+                    def resultsExist = fileExists('baseline-results.json')
+                    
+                    if (resultsExist) {
+                        def results = readJSON file: 'baseline-results.json'
+                        def complianceScore = results.stats.complianceScore
+                        def errorCount = results.stats.statusBreakdown.error
+                        def warningCount = results.stats.statusBreakdown.warning
+                        
+                        def message = "🛡️ Baseline Guard Results:\n" +
+                                    "Compliance Score: ${complianceScore}%\n" +
+                                    "Errors: ${errorCount}\n" +
+                                    "Warnings: ${warningCount}\n" +
+                                    "Build: ${env.BUILD_URL}"
+                        
+                        echo message
+                        
+                        // Send notifications based on results
+                        if (errorCount > 0) {
+                            currentBuild.result = 'FAILURE'
+                            error("❌ Baseline compliance failed with ${errorCount} errors")
+                        } else if (warningCount > 0) {
+                            currentBuild.result = 'UNSTABLE'
+                            echo "⚠️ Baseline compliance passed with ${warningCount} warnings"
+                        } else {
+                            echo "✅ Baseline compliance passed successfully"
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    post {
+        always {
+            echo '🧹 Cleaning up...'
+            
+            // Clean workspace
+            cleanWs()
+        }
+        
+        success {
+            echo '✅ Baseline Guard pipeline completed successfully'
+            
+            // Send success notification
+            emailext(
+                subject: "✅ Baseline Guard: ${env.JOB_NAME} - Build ${env.BUILD_NUMBER} Passed",
+                body: "Baseline compliance check passed successfully.\n\nBuild: ${env.BUILD_URL}",
+                recipientProviders: [developers(), requestor()]
+            )
+        }
+        
+        failure {
+            echo '❌ Baseline Guard pipeline failed'
+            
+            // Send failure notification
+            emailext(
+                subject: "❌ Baseline Guard: ${env.JOB_NAME} - Build ${env.BUILD_NUMBER} Failed",
+                body: "Baseline compliance check failed.\n\nPlease review the compliance issues.\n\nBuild: ${env.BUILD_URL}",
+                recipientProviders: [developers(), requestor(), culprits()]
+            )
+        }
+        
+        unstable {
+            echo '⚠️ Baseline Guard pipeline completed with warnings'
+            
+            // Send unstable notification
+            emailext(
+                subject: "⚠️ Baseline Guard: ${env.JOB_NAME} - Build ${env.BUILD_NUMBER} Unstable",
+                body: "Baseline compliance check completed with warnings.\n\nPlease review the compliance warnings.\n\nBuild: ${env.BUILD_URL}",
+                recipientProviders: [developers(), requestor()]
+            )
+        }
+    }
+}

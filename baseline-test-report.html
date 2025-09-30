@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baseline Guard Report</title>
+    <style>
+        
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+        line-height: 1.6;
+        color: #1a202c;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: white;
+        min-height: 100vh;
+        box-shadow: 0 0 50px rgba(0,0,0,0.1);
+    }
+
+    .header {
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+        color: white;
+        padding: 2rem;
+    }
+
+    .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .logo {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .logo-icon {
+        font-size: 2.5rem;
+    }
+
+    .logo h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .scan-info {
+        display: flex;
+        gap: 2rem;
+        flex-wrap: wrap;
+    }
+
+    .scan-info > div {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+    }
+
+    .label {
+        font-size: 0.875rem;
+        opacity: 0.8;
+        margin-bottom: 0.25rem;
+    }
+
+    .value {
+        font-weight: 600;
+    }
+
+    .summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        padding: 2rem;
+        background: #f8fafc;
+    }
+
+    .summary-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: transform 0.2s;
+    }
+
+    .summary-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+    }
+
+    .metric-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #1a202c;
+        margin-bottom: 0.5rem;
+    }
+
+    .metric-label {
+        font-size: 0.875rem;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    .metric-icon {
+        font-size: 2.5rem;
+        opacity: 0.7;
+    }
+
+    .metric-icon.success { color: #10b981; }
+    .metric-icon.warning { color: #f59e0b; }
+    .metric-icon.error { color: #ef4444; }
+
+    .status-breakdown {
+        padding: 2rem;
+    }
+
+    .status-breakdown h2 {
+        margin-bottom: 1.5rem;
+        color: #1a202c;
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+
+    .status-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+
+    .status-item {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 8px;
+        text-align: center;
+        border: 2px solid transparent;
+        transition: all 0.2s;
+    }
+
+    .status-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+    }
+
+    .status-item.compliant { border-color: #10b981; }
+    .status-item.warning { border-color: #f59e0b; }
+    .status-item.error { border-color: #ef4444; }
+
+    .status-count {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .status-label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        opacity: 0.8;
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .badge-success { background: #dcfce7; color: #166534; }
+    .badge-warning { background: #fef3c7; color: #92400e; }
+    .badge-error { background: #fee2e2; color: #991b1b; }
+    .badge-info { background: #dbeafe; color: #1e40af; }
+
+    .feature-breakdown, .file-results, .top-issues {
+        padding: 2rem;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .feature-breakdown h2, .file-results h2, .top-issues h2 {
+        margin-bottom: 1.5rem;
+        color: #1a202c;
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+
+    .chart-container {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .chart-bar {
+        margin-bottom: 1rem;
+        position: relative;
+    }
+
+    .chart-bar-fill {
+        height: 2rem;
+        background: linear-gradient(90deg, #4f46e5, #7c3aed);
+        border-radius: 4px;
+        transition: width 0.5s ease;
+    }
+
+    .chart-bar-label {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0;
+        font-size: 0.875rem;
+    }
+
+    .group-name {
+        font-weight: 600;
+        color: #374151;
+    }
+
+    .group-count {
+        color: #6b7280;
+    }
+
+    .table-container {
+        background: white;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .results-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .results-table th {
+        background: #f8fafc;
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        color: #374151;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .results-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #f3f4f6;
+    }
+
+    .file-row:hover {
+        background: #f8fafc;
+    }
+
+    .file-name {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 500;
+    }
+
+    .file-icon {
+        opacity: 0.6;
+    }
+
+    .btn {
+        padding: 0.5rem 1rem;
+        border: none;
+        border-radius: 6px;
+        background: #4f46e5;
+        color: white;
+        cursor: pointer;
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: background 0.2s;
+    }
+
+    .btn:hover {
+        background: #4338ca;
+    }
+
+    .btn-small {
+        padding: 0.375rem 0.75rem;
+        font-size: 0.75rem;
+    }
+
+    .file-details {
+        background: #f8fafc;
+    }
+
+    .details-container {
+        padding: 1rem;
+    }
+
+    .details-container h4 {
+        margin-bottom: 1rem;
+        color: #374151;
+    }
+
+    .features-grid {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    }
+
+    .feature-item {
+        background: white;
+        padding: 1rem;
+        border-radius: 6px;
+        border-left: 4px solid;
+    }
+
+    .feature-item.error { border-left-color: #ef4444; }
+    .feature-item.warning { border-left-color: #f59e0b; }
+    .feature-item.info { border-left-color: #3b82f6; }
+
+    .feature-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .feature-name {
+        font-weight: 600;
+        color: #1f2937;
+    }
+
+    .feature-location {
+        font-size: 0.75rem;
+        color: #6b7280;
+        margin-bottom: 0.5rem;
+    }
+
+    .feature-description {
+        font-size: 0.875rem;
+        color: #4b5563;
+        margin-bottom: 0.5rem;
+    }
+
+    .feature-context {
+        margin: 0.5rem 0;
+    }
+
+    .feature-context code {
+        background: #f3f4f6;
+        padding: 0.5rem;
+        border-radius: 4px;
+        font-family: 'SF Mono', Consolas, monospace;
+        font-size: 0.75rem;
+        display: block;
+        overflow-x: auto;
+    }
+
+    .feature-suggestions {
+        margin-top: 0.5rem;
+        font-size: 0.875rem;
+    }
+
+    .feature-suggestions ul {
+        margin-left: 1rem;
+        margin-top: 0.25rem;
+    }
+
+    .issues-list {
+        background: white;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .issue-item {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        border-bottom: 1px solid #f3f4f6;
+        transition: background 0.2s;
+    }
+
+    .issue-item:hover {
+        background: #f8fafc;
+    }
+
+    .issue-item:last-child {
+        border-bottom: none;
+    }
+
+    .issue-rank {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #6b7280;
+        margin-right: 1rem;
+        min-width: 2rem;
+    }
+
+    .issue-info {
+        flex: 1;
+    }
+
+    .issue-file {
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 0.25rem;
+    }
+
+    .issue-path {
+        font-size: 0.75rem;
+        color: #6b7280;
+    }
+
+    .issue-count {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .issue-count .count {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #ef4444;
+    }
+
+    .issue-count .label {
+        font-size: 0.75rem;
+        color: #6b7280;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .footer {
+        background: #1f2937;
+        color: white;
+        padding: 2rem;
+        margin-top: 2rem;
+    }
+
+    .footer-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .footer-links {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .footer-links a {
+        color: #9ca3af;
+        text-decoration: none;
+        font-size: 0.875rem;
+        transition: color 0.2s;
+    }
+
+    .footer-links a:hover {
+        color: white;
+    }
+
+    @media (max-width: 768px) {
+        .container {
+            margin: 0;
+        }
+        
+        .header {
+            padding: 1rem;
+        }
+        
+        .logo h1 {
+            font-size: 1.875rem;
+        }
+        
+        .summary {
+            padding: 1rem;
+            grid-template-columns: 1fr;
+        }
+        
+        .feature-breakdown, .file-results, .top-issues {
+            padding: 1rem;
+        }
+        
+        .results-table {
+            font-size: 0.875rem;
+        }
+        
+        .results-table th,
+        .results-table td {
+            padding: 0.75rem;
+        }
+    }
+  
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <span class="logo-icon">🛡️</span>
+                    <h1>Baseline Guard</h1>
+                </div>
+                <div class="scan-info">
+                    <div class="scan-date">
+                        <span class="label">Scanned:</span>
+                        <span class="value">30/9/2025, 5:21:58 pm</span>
+                    </div>
+                    <div class="scan-target">
+                        <span class="label">Target:</span>
+                        <span class="value badge badge-widely-available">widely-available</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="summary">
+            <div class="summary-card">
+                <div class="metric">
+                    <div class="metric-value">0%</div>
+                    <div class="metric-label">Compliance Score</div>
+                </div>
+                <div class="metric-icon error">
+                    ❌
+                </div>
+            </div>
+            
+            <div class="summary-card">
+                <div class="metric">
+                    <div class="metric-value">1</div>
+                    <div class="metric-label">Files Scanned</div>
+                </div>
+                <div class="metric-icon">📁</div>
+            </div>
+            
+            <div class="summary-card">
+                <div class="metric">
+                    <div class="metric-value">55</div>
+                    <div class="metric-label">Features Found</div>
+                </div>
+                <div class="metric-icon">⚡</div>
+            </div>
+            
+            <div class="summary-card">
+                <div class="metric">
+                    <div class="metric-value">1</div>
+                    <div class="metric-label">Critical Issues</div>
+                </div>
+                <div class="metric-icon error">❌</div>
+            </div>
+        </div>
+
+        <div class="status-breakdown">
+            <h2>Status Breakdown</h2>
+            <div class="status-grid">
+                <div class="status-item compliant">
+                    <div class="status-count">0</div>
+                    <div class="status-label">✅ Compliant</div>
+                </div>
+                <div class="status-item warning">
+                    <div class="status-count">0</div>
+                    <div class="status-label">⚠️ Warnings</div>
+                </div>
+                <div class="status-item error">
+                    <div class="status-count">1</div>
+                    <div class="status-label">❌ Errors</div>
+                </div>
+            </div>
+        </div>
+
+        
+    <div class="feature-breakdown">
+        <h2>Feature Breakdown</h2>
+        <div class="chart-container">
+            <div class="chart">
+                
+                        <div class="chart-bar">
+                            <div class="chart-bar-fill" style="width: 67%"></div>
+                            <div class="chart-bar-label">
+                                <span class="group-name">javascript</span>
+                                <span class="group-count">37 (67%)</span>
+                            </div>
+                        </div>
+                    
+                        <div class="chart-bar">
+                            <div class="chart-bar-fill" style="width: 25%"></div>
+                            <div class="chart-bar-label">
+                                <span class="group-name">js-modules</span>
+                                <span class="group-count">14 (25%)</span>
+                            </div>
+                        </div>
+                    
+                        <div class="chart-bar">
+                            <div class="chart-bar-fill" style="width: 5%"></div>
+                            <div class="chart-bar-label">
+                                <span class="group-name">unknown</span>
+                                <span class="group-count">3 (5%)</span>
+                            </div>
+                        </div>
+                    
+                        <div class="chart-bar">
+                            <div class="chart-bar-fill" style="width: 2%"></div>
+                            <div class="chart-bar-label">
+                                <span class="group-name">arrays,typed-arrays</span>
+                                <span class="group-count">1 (2%)</span>
+                            </div>
+                        </div>
+                    
+            </div>
+        </div>
+    </div>
+  
+        
+    <div class="file-results">
+        <h2>File Results</h2>
+        <div class="table-container">
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>File</th>
+                        <th>Parser</th>
+                        <th>Features</th>
+                        <th>Status</th>
+                        <th>Issues</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    
+                            <tr class="file-row" data-file="C:\Users\Raghu\Desktop\Hackathons\Baseline\src\cli.ts">
+                                <td class="file-name">
+                                    <span class="file-icon">📄</span>
+                                    <span title="C:\Users\Raghu\Desktop\Hackathons\Baseline\src\cli.ts">C:\Users\Raghu\Desktop\Hackathons\Baseline\src\cli.ts</span>
+                                </td>
+                                <td class="parser-name">
+                                    <span class="badge badge-typescript">typescript</span>
+                                </td>
+                                <td class="feature-count">55</td>
+                                <td class="status">
+                                    <span class="badge badge-error">
+                                        ❌
+                                        error
+                                    </span>
+                                </td>
+                                <td class="issue-count has-issues">55</td>
+                                <td class="actions">
+                                    <button class="btn btn-small" onclick="toggleFileDetails('C:\Users\Raghu\Desktop\Hackathons\Baseline\src\cli.ts')">
+                                        View Details
+                                    </button>
+                                </td>
+                            </tr>
+                            
+    <tr class="file-details" id="details-C:\Users\Raghu\Desktop\Hackathons\Baseline\src\cli.ts" style="display: none;">
+        <td colspan="6">
+            <div class="details-container">
+                <h4>Features in C:\Users\Raghu\Desktop\Hackathons\Baseline\src\cli.ts</h4>
+                <div class="features-grid">
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 7, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 8, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 9, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 10, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 11, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 12, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 13, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 14, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 15, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 16, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 17, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 18, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 19, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Imports</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Async functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 22, Column 21</div>
+                            <div class="feature-description">The async and await keywords allow you to use the asynchronous, promise-based behavior of a function without using promise chains.</div>
+                            <div class="feature-context"><code>Await Operator</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 29, Column 14</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 66, Column 25</div>
+                            <div class="feature-description">Functions are series of statements that can be called and return a value. The function keyword (as in function () { }) and arrow (=>) expression create functions. The JavaScript functions protocol includes default and rest parameters and binding to this.</div>
+                            <div class="feature-context"><code>Arrow Functions</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 88, Column 22</div>
+                            <div class="feature-description">Functions are series of statements that can be called and return a value. The function keyword (as in function () { }) and arrow (=>) expression create functions. The JavaScript functions protocol includes default and rest parameters and binding to this.</div>
+                            <div class="feature-context"><code>Arrow Functions</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Async functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 90, Column 7</div>
+                            <div class="feature-description">The async and await keywords allow you to use the asynchronous, promise-based behavior of a function without using promise chains.</div>
+                            <div class="feature-context"><code>Await Operator</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 112, Column 11</div>
+                            <div class="feature-description">Functions are series of statements that can be called and return a value. The function keyword (as in function () { }) and arrow (=>) expression create functions. The JavaScript functions protocol includes default and rest parameters and binding to this.</div>
+                            <div class="feature-context"><code>Arrow Functions</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Async functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 114, Column 5</div>
+                            <div class="feature-description">The async and await keywords allow you to use the asynchronous, promise-based behavior of a function without using promise chains.</div>
+                            <div class="feature-context"><code>Await Operator</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 124, Column 11</div>
+                            <div class="feature-description">Functions are series of statements that can be called and return a value. The function keyword (as in function () { }) and arrow (=>) expression create functions. The JavaScript functions protocol includes default and rest parameters and binding to this.</div>
+                            <div class="feature-context"><code>Arrow Functions</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Async functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 126, Column 5</div>
+                            <div class="feature-description">The async and await keywords allow you to use the asynchronous, promise-based behavior of a function without using promise chains.</div>
+                            <div class="feature-context"><code>Await Operator</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 138, Column 11</div>
+                            <div class="feature-description">Functions are series of statements that can be called and return a value. The function keyword (as in function () { }) and arrow (=>) expression create functions. The JavaScript functions protocol includes default and rest parameters and binding to this.</div>
+                            <div class="feature-context"><code>Arrow Functions</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Async functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 140, Column 5</div>
+                            <div class="feature-description">The async and await keywords allow you to use the asynchronous, promise-based behavior of a function without using promise chains.</div>
+                            <div class="feature-context"><code>Await Operator</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 151, Column 11</div>
+                            <div class="feature-description">Functions are series of statements that can be called and return a value. The function keyword (as in function () { }) and arrow (=>) expression create functions. The JavaScript functions protocol includes default and rest parameters and binding to this.</div>
+                            <div class="feature-context"><code>Arrow Functions</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Async functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 153, Column 5</div>
+                            <div class="feature-description">The async and await keywords allow you to use the asynchronous, promise-based behavior of a function without using promise chains.</div>
+                            <div class="feature-context"><code>Await Operator</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 164, Column 11</div>
+                            <div class="feature-description">Functions are series of statements that can be called and return a value. The function keyword (as in function () { }) and arrow (=>) expression create functions. The JavaScript functions protocol includes default and rest parameters and binding to this.</div>
+                            <div class="feature-context"><code>Arrow Functions</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Async functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 166, Column 5</div>
+                            <div class="feature-description">The async and await keywords allow you to use the asynchronous, promise-based behavior of a function without using promise chains.</div>
+                            <div class="feature-context"><code>Await Operator</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 174, Column 11</div>
+                            <div class="feature-description">Functions are series of statements that can be called and return a value. The function keyword (as in function () { }) and arrow (=>) expression create functions. The JavaScript functions protocol includes default and rest parameters and binding to this.</div>
+                            <div class="feature-context"><code>Arrow Functions</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 186, Column 26</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 213, Column 20</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Spread syntax</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 215, Column 9</div>
+                            <div class="feature-description">The spread (...) syntax allows an iterable, such as an array or string, to be expanded in places where zero or more arguments (for function calls) or elements (for array literals) are expected.</div>
+                            <div class="feature-context"><code>Spread Operator</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Spread syntax</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 216, Column 9</div>
+                            <div class="feature-description">The spread (...) syntax allows an iterable, such as an array or string, to be expanded in places where zero or more arguments (for function calls) or elements (for array literals) are expected.</div>
+                            <div class="feature-context"><code>Spread Operator</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 231, Column 16</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 249, Column 11</div>
+                            <div class="feature-description">Functions are series of statements that can be called and return a value. The function keyword (as in function () { }) and arrow (=>) expression create functions. The JavaScript functions protocol includes default and rest parameters and binding to this.</div>
+                            <div class="feature-context"><code>Arrow Functions</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">Array.from()</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 263, Column 20</div>
+                            <div class="feature-description">The Array.from() and typed array .from() static methods copy items from an iterable or array-like object to make a new array.</div>
+                            <div class="feature-context"><code>Array.prototype.from</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 264, Column 16</div>
+                            <div class="feature-description">Functions are series of statements that can be called and return a value. The function keyword (as in function () { }) and arrow (=>) expression create functions. The JavaScript functions protocol includes default and rest parameters and binding to this.</div>
+                            <div class="feature-context"><code>Arrow Functions</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 264, Column 56</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 280, Column 66</div>
+                            <div class="feature-description">Functions are series of statements that can be called and return a value. The function keyword (as in function () { }) and arrow (=>) expression create functions. The JavaScript functions protocol includes default and rest parameters and binding to this.</div>
+                            <div class="feature-context"><code>Arrow Functions</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 288, Column 13</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 317, Column 11</div>
+                            <div class="feature-description">Functions are series of statements that can be called and return a value. The function keyword (as in function () { }) and arrow (=>) expression create functions. The JavaScript functions protocol includes default and rest parameters and binding to this.</div>
+                            <div class="feature-context"><code>Arrow Functions</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 318, Column 25</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 322, Column 23</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 325, Column 9</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 326, Column 9</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 327, Column 9</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 328, Column 9</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 329, Column 9</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 330, Column 9</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Template literals</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 331, Column 9</div>
+                            <div class="feature-description">Template literals are literals delimited with backtick (`) characters, allowing for multi-line strings, string interpolation with embedded expressions, and special constructs called tagged templates.</div>
+                            <div class="feature-context"><code>Template Literals</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item error">
+                            <div class="feature-header">
+                                <span class="feature-name">Async functions</span>
+                                <span class="feature-severity badge badge-error">error</span>
+                            </div>
+                            <div class="feature-location">Line 349, Column 3</div>
+                            <div class="feature-description">The async and await keywords allow you to use the asynchronous, promise-based behavior of a function without using promise chains.</div>
+                            <div class="feature-context"><code>Await Operator</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">Object</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 351, Column 7</div>
+                            <div class="feature-description">Objects in JavaScript are collections of key-value pairs.</div>
+                            <div class="feature-context"><code>Optional Chaining</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">Object</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 351, Column 43</div>
+                            <div class="feature-description">Objects in JavaScript are collections of key-value pairs.</div>
+                            <div class="feature-context"><code>Optional Chaining</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">Object</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 355, Column 49</div>
+                            <div class="feature-description">Objects in JavaScript are collections of key-value pairs.</div>
+                            <div class="feature-context"><code>Optional Chaining</code></div>
+                            
+                        </div>
+                    
+                        <div class="feature-item warning">
+                            <div class="feature-header">
+                                <span class="feature-name">JavaScript modules</span>
+                                <span class="feature-severity badge badge-warning">warning</span>
+                            </div>
+                            <div class="feature-location">Line 359, Column 1</div>
+                            <div class="feature-description">JavaScript modules allow code to be organized into reusable units. Modules use import to load other modules and export to declare what is available to import from other modules. In HTML, modules are loaded with <script type="module">.</div>
+                            <div class="feature-context"><code>ES6 Exports</code></div>
+                            
+                        </div>
+                    
+                </div>
+            </div>
+        </td>
+    </tr>
+  
+                        
+                </tbody>
+            </table>
+        </div>
+    </div>
+  
+        
+    <div class="top-issues">
+        <h2>Most Problematic Files</h2>
+        <div class="issues-list">
+            
+                <div class="issue-item">
+                    <div class="issue-rank">#1</div>
+                    <div class="issue-info">
+                        <div class="issue-file">C:\Users\Raghu\Desktop\Hackathons\Baseline\src\cli.ts</div>
+                        <div class="issue-path">C:\Users\Raghu\Desktop\Hackathons\Baseline\src\cli.ts</div>
+                    </div>
+                    <div class="issue-count">
+                        <span class="count">55</span>
+                        <span class="label">issues</span>
+                    </div>
+                </div>
+            
+        </div>
+    </div>
+  
+        
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-info">
+                    <p>Generated by <strong>Baseline Guard</strong> - Universal CI/CD integration for Baseline web feature compliance</p>
+                    <p>Scan completed in 72ms</p>
+                </div>
+                <div class="footer-links">
+                    <a href="https://web.dev/baseline/" target="_blank">Learn about Baseline</a>
+                    <a href="https://github.com/baseline-guard/baseline-guard" target="_blank">GitHub</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        
+    function toggleFileDetails(fileId) {
+        const detailsRow = document.getElementById('details-' + fileId);
+        if (detailsRow) {
+            const isVisible = detailsRow.style.display !== 'none';
+            detailsRow.style.display = isVisible ? 'none' : 'table-row';
+            
+            // Update button text
+            const button = event.target;
+            button.textContent = isVisible ? 'View Details' : 'Hide Details';
+        }
+    }
+
+    // Add smooth scrolling
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            document.querySelector(this.getAttribute('href')).scrollIntoView({
+                behavior: 'smooth'
+            });
+        });
+    });
+
+    // Add loading animations
+    window.addEventListener('load', function() {
+        const cards = document.querySelectorAll('.summary-card');
+        cards.forEach((card, index) => {
+            setTimeout(() => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                
+                setTimeout(() => {
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, 100);
+            }, index * 100);
+        });
+    });
+  
+    </script>
+</body>
+</html>

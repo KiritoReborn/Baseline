@@ -1,0 +1,202 @@
+{
+  "name": "baseline-guard-vscode",
+  "displayName": "🛡️ Baseline Guard",
+  "description": "Real-time web feature compliance checking for VS Code",
+  "version": "1.0.0",
+  "publisher": "baseline-guard",
+  "icon": "images/icon.png",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Linters",
+    "Other",
+    "Debuggers"
+  ],
+  "keywords": [
+    "baseline",
+    "web",
+    "compliance",
+    "features",
+    "standards"
+  ],
+  "activationEvents": [
+    "onLanguage:html",
+    "onLanguage:css",
+    "onLanguage:javascript",
+    "onLanguage:typescript",
+    "onCommand:baseline-guard.scan",
+    "onCommand:baseline-guard.scanFile",
+    "workspaceContains:**/*.html",
+    "workspaceContains:**/*.css",
+    "workspaceContains:**/*.js",
+    "workspaceContains:**/*.ts"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "baseline-guard.scan",
+        "title": "🛡️ Scan Workspace",
+        "category": "Baseline Guard"
+      },
+      {
+        "command": "baseline-guard.scanFile",
+        "title": "🔍 Scan Current File",
+        "category": "Baseline Guard"
+      },
+      {
+        "command": "baseline-guard.showReport",
+        "title": "📊 Show Report",
+        "category": "Baseline Guard"
+      },
+      {
+        "command": "baseline-guard.configure",
+        "title": "⚙️ Configure",
+        "category": "Baseline Guard"
+      },
+      {
+        "command": "baseline-guard.clearDiagnostics",
+        "title": "🧹 Clear Diagnostics",
+        "category": "Baseline Guard"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "baseline-guard.scanFile",
+          "when": "resourceExtname =~ /\\.(html|css|js|ts)$/",
+          "group": "baseline-guard"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "baseline-guard.scanFile",
+          "when": "resourceExtname =~ /\\.(html|css|js|ts)$/",
+          "group": "baseline-guard"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "baseline-guard.scan"
+        },
+        {
+          "command": "baseline-guard.scanFile",
+          "when": "resourceExtname =~ /\\.(html|css|js|ts)$/"
+        },
+        {
+          "command": "baseline-guard.showReport"
+        },
+        {
+          "command": "baseline-guard.configure"
+        },
+        {
+          "command": "baseline-guard.clearDiagnostics"
+        }
+      ]
+    },
+    "configuration": {
+      "type": "object",
+      "title": "Baseline Guard",
+      "properties": {
+        "baseline-guard.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable/disable Baseline Guard extension"
+        },
+        "baseline-guard.target": {
+          "type": "string",
+          "enum": [
+            "widely-available",
+            "newly-available", 
+            "baseline-2025"
+          ],
+          "default": "widely-available",
+          "description": "Baseline target level for compliance checking"
+        },
+        "baseline-guard.autoScan": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically scan files on save"
+        },
+        "baseline-guard.showInlineDecorations": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show inline decorations for compliance issues"
+        },
+        "baseline-guard.severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ],
+          "default": "warning",
+          "description": "Default severity level for compliance issues"
+        },
+        "baseline-guard.excludePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/node_modules/**",
+            "**/dist/**",
+            "**/build/**",
+            "**/*.min.js",
+            "**/*.min.css"
+          ],
+          "description": "File patterns to exclude from scanning"
+        }
+      }
+    },
+    "views": {
+      "explorer": [
+        {
+          "id": "baseline-guard.complianceView",
+          "name": "🛡️ Baseline Compliance",
+          "when": "baseline-guard.enabled"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "baseline-guard",
+          "title": "Baseline Guard",
+          "icon": "$(shield)"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src --ext ts",
+    "test": "node ./out/test/runTest.js",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.74.0",
+    "@types/node": "16.x",
+    "@typescript-eslint/eslint-plugin": "^5.45.0",
+    "@typescript-eslint/parser": "^5.45.0",
+    "eslint": "^8.28.0",
+    "typescript": "^4.9.4",
+    "vsce": "^2.15.0"
+  },
+  "dependencies": {
+    "baseline-guard": "^1.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/baseline-guard/vscode-extension.git"
+  },
+  "bugs": {
+    "url": "https://github.com/baseline-guard/vscode-extension/issues"
+  },
+  "homepage": "https://github.com/baseline-guard/vscode-extension#readme",
+  "license": "MIT"
+}

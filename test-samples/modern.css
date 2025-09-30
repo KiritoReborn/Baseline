@@ -1,0 +1,62 @@
+/* Test sample with modern CSS features */
+
+.container {
+  /* Flexbox - widely available */
+  display: flex;
+  gap: 1rem;
+  
+  /* Container queries - newer feature */
+  container-type: inline-size;
+  container-name: sidebar;
+}
+
+@container sidebar (min-width: 300px) {
+  .item {
+    font-size: 1.2em;
+    /* CSS Grid - widely available */
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+}
+
+/* CSS nesting - newer feature */
+.card {
+  background: white;
+  border-radius: 8px;
+  
+  &:hover {
+    transform: scale(1.02);
+  }
+  
+  .title {
+    font-size: 1.5rem;
+    color: #333;
+  }
+}
+
+/* Modern selectors */
+:has(.featured) {
+  border: 2px solid gold;
+}
+
+.parent:focus-within {
+  outline: 2px solid blue;
+}
+
+/* CSS custom properties - widely available */
+:root {
+  --primary-color: #007bff;
+  --secondary-color: #6c757d;
+}
+
+/* Modern CSS functions */
+.responsive {
+  width: clamp(200px, 50vw, 800px);
+  height: min(300px, 50vh);
+}
+
+/* Backdrop pseudo-element */
+::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}

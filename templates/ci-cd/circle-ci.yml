@@ -1,0 +1,297 @@
+# 🛡️ Baseline Guard CircleCI Configuration
+version: 2.1
+
+# Orbs - reusable packages of config
+orbs:
+  node: circleci/node@5.1.0
+  slack: circleci/slack@4.12.0
+
+# Define executors
+executors:
+  node-executor:
+    docker:
+      - image: cimg/node:18.18
+    working_directory: ~/project
+
+# Define commands
+commands:
+  install-baseline-guard:
+    description: "Install Baseline Guard CLI"
+    steps:
+      - run:
+          name: "🛡️ Install Baseline Guard"
+          command: npm install -g baseline-guard
+      - run:
+          name: "✅ Verify installation"
+          command: baseline-guard --version
+
+  run-baseline-scan:
+    description: "Run Baseline Guard scan with specified format"
+    parameters:
+      format:
+        type: string
+        default: "console"
+      output:
+        type: string
+        default: ""
+      target:
+        type: string
+        default: "widely-available"
+    steps:
+      - run:
+          name: "🔍 Run Baseline scan (<< parameters.format >>)"
+          command: |
+            if [ "<< parameters.output >>" != "" ]; then
+              baseline-guard scan --target << parameters.target >> --format << parameters.format >> --output << parameters.output >>
+            else
+              baseline-guard scan --target << parameters.target >> --format << parameters.format >>
+            fi
+
+# Define jobs
+jobs:
+  setup:
+    executor: node-executor
+    steps:
+      - checkout
+      - node/install-packages:
+          cache-path: ~/project/node_modules
+          override-ci-command: npm ci
+      - install-baseline-guard
+      - persist_to_workspace:
+          root: ~/project
+          paths:
+            - node_modules
+
+  baseline-scan:
+    executor: node-executor
+    steps:
+      - checkout
+      - attach_workspace:
+          at: ~/project
+      - install-baseline-guard
+      - run-baseline-scan:
+          format: "json"
+          output: "baseline-results.json"
+      - run-baseline-scan:
+          format: "junit"
+          output: "baseline-results.xml"
+      - run:
+          name: "📊 Evaluate scan results"
+          command: |
+            if [ -f baseline-results.json ]; then
+              ERROR_COUNT=$(jq '.stats.statusBreakdown.error' baseline-results.json)
+              WARNING_COUNT=$(jq '.stats.statusBreakdown.warning' baseline-results.json)
+              COMPLIANCE_SCORE=$(jq '.stats.complianceScore' baseline-results.json)
+              
+              echo "Compliance Score: $COMPLIANCE_SCORE%"
+              echo "Errors: $ERROR_COUNT"
+              echo "Warnings: $WARNING_COUNT"
+              
+              # Export for use in other jobs
+              echo "export ERROR_COUNT=$ERROR_COUNT" >> $BASH_ENV
+              echo "export WARNING_COUNT=$WARNING_COUNT" >> $BASH_ENV
+              echo "export COMPLIANCE_SCORE=$COMPLIANCE_SCORE" >> $BASH_ENV
+              
+              if [ "$ERROR_COUNT" -gt 0 ]; then
+                echo "❌ Baseline compliance failed with $ERROR_COUNT errors"
+                exit 1
+              elif [ "$WARNING_COUNT" -gt 0 ]; then
+                echo "⚠️ Baseline compliance passed with $WARNING_COUNT warnings"
+              else
+                echo "✅ Baseline compliance passed successfully"
+              fi
+            fi
+      - store_test_results:
+          path: baseline-results.xml
+      - store_artifacts:
+          path: baseline-results.json
+          destination: baseline-results
+      - persist_to_workspace:
+          root: ~/project
+          paths:
+            - baseline-results.json
+
+  security-scan:
+    executor: node-executor
+    steps:
+      - checkout
+      - attach_workspace:
+          at: ~/project
+      - install-baseline-guard
+      - run:
+          name: "🔒 Security-focused Baseline scan"
+          command: baseline-guard scan --filter security --format json --output security-baseline.json
+      - store_artifacts:
+          path: security-baseline.json
+          destination: security-results
+
+  performance-scan:
+    executor: node-executor
+    steps:
+      - checkout
+      - attach_workspace:
+          at: ~/project
+      - install-baseline-guard
+      - run:
+          name: "⚡ Performance-focused Baseline scan"
+          command: baseline-guard scan --filter performance --format json --output performance-baseline.json
+      - store_artifacts:
+          path: performance-baseline.json
+          destination: performance-results
+
+  generate-reports:
+    executor: node-executor
+    steps:
+      - checkout
+      - attach_workspace:
+          at: ~/project
+      - install-baseline-guard
+      - run-baseline-scan:
+          format: "html"
+          output: "baseline-report.html"
+      - run:
+          name: "📈 Generate statistics"
+          command: baseline-guard stats > baseline-stats.txt
+      - store_artifacts:
+          path: baseline-report.html
+          destination: reports/baseline-report.html
+      - store_artifacts:
+          path: baseline-stats.txt
+          destination: reports/baseline-stats.txt
+
+  notify-results:
+    executor: node-executor
+    steps:
+      - attach_workspace:
+          at: ~/project
+      - run:
+          name: "💬 Prepare notification data"
+          command: |
+            if [ -f baseline-results.json ]; then
+              ERROR_COUNT=$(jq '.stats.statusBreakdown.error' baseline-results.json)
+              WARNING_COUNT=$(jq '.stats.statusBreakdown.warning' baseline-results.json)
+              COMPLIANCE_SCORE=$(jq '.stats.complianceScore' baseline-results.json)
+              
+              if [ "$ERROR_COUNT" -gt 0 ]; then
+                STATUS="FAILED ❌"
+                COLOR="danger"
+              elif [ "$WARNING_COUNT" -gt 0 ]; then
+                STATUS="WARNING ⚠️"
+                COLOR="warning"
+              else
+                STATUS="PASSED ✅"
+                COLOR="good"
+              fi
+              
+              echo "export NOTIFICATION_STATUS=\"$STATUS\"" >> $BASH_ENV
+              echo "export NOTIFICATION_COLOR=\"$COLOR\"" >> $BASH_ENV
+              echo "export ERROR_COUNT=$ERROR_COUNT" >> $BASH_ENV
+              echo "export WARNING_COUNT=$WARNING_COUNT" >> $BASH_ENV
+              echo "export COMPLIANCE_SCORE=$COMPLIANCE_SCORE" >> $BASH_ENV
+            fi
+      - slack/notify:
+          channel: '#development'
+          event: always
+          custom: |
+            {
+              "text": "🛡️ Baseline Guard Results",
+              "attachments": [
+                {
+                  "color": "$NOTIFICATION_COLOR",
+                  "fields": [
+                    {
+                      "title": "Status",
+                      "value": "$NOTIFICATION_STATUS",
+                      "short": true
+                    },
+                    {
+                      "title": "Compliance Score",
+                      "value": "$COMPLIANCE_SCORE%",
+                      "short": true
+                    },
+                    {
+                      "title": "Errors",
+                      "value": "$ERROR_COUNT",
+                      "short": true
+                    },
+                    {
+                      "title": "Warnings",
+                      "value": "$WARNING_COUNT",
+                      "short": true
+                    },
+                    {
+                      "title": "Build",
+                      "value": "<$CIRCLE_BUILD_URL|#$CIRCLE_BUILD_NUM>",
+                      "short": true
+                    },
+                    {
+                      "title": "Repository",
+                      "value": "$CIRCLE_PROJECT_REPONAME",
+                      "short": true
+                    }
+                  ]
+                }
+              ]
+            }
+
+# Define workflows
+workflows:
+  version: 2
+  
+  # Main workflow for all pushes and PRs
+  baseline-guard-ci:
+    jobs:
+      - setup
+      - baseline-scan:
+          requires:
+            - setup
+      - security-scan:
+          requires:
+            - setup
+      - performance-scan:
+          requires:
+            - setup
+      - generate-reports:
+          requires:
+            - baseline-scan
+          filters:
+            branches:
+              only:
+                - main
+                - develop
+      - notify-results:
+          requires:
+            - baseline-scan
+          filters:
+            branches:
+              only:
+                - main
+  
+  # Scheduled workflow for daily checks
+  daily-baseline-check:
+    triggers:
+      - schedule:
+          cron: "0 2 * * *" # Daily at 2 AM UTC
+          filters:
+            branches:
+              only:
+                - main
+    jobs:
+      - setup
+      - baseline-scan:
+          requires:
+            - setup
+      - security-scan:
+          requires:
+            - setup
+      - performance-scan:
+          requires:
+            - setup
+      - generate-reports:
+          requires:
+            - baseline-scan
+      - notify-results:
+          requires:
+            - baseline-scan
+            - security-scan
+            - performance-scan

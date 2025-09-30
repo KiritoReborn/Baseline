@@ -1,0 +1,152 @@
+# 🛡️ Baseline Guard GitLab CI Configuration
+
+stages:
+  - setup
+  - scan
+  - report
+  - deploy
+
+variables:
+  NODE_VERSION: "18"
+  BASELINE_CONFIG: "baseline.config.json"
+
+# Cache node modules
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - node_modules/
+    - .npm/
+
+# Setup stage
+setup:
+  stage: setup
+  image: node:${NODE_VERSION}-alpine
+  before_script:
+    - npm ci --cache .npm --prefer-offline
+  script:
+    - npm install -g baseline-guard
+    - baseline-guard --version
+  artifacts:
+    paths:
+      - node_modules/
+    expire_in: 1 hour
+
+# Baseline Guard scan
+baseline_scan:
+  stage: scan
+  image: node:${NODE_VERSION}-alpine
+  dependencies:
+    - setup
+  script:
+    - echo "🛡️ Running Baseline Guard scan..."
+    - baseline-guard scan --format gitlab-codequality --output gl-code-quality-report.json
+    - baseline-guard scan --format json --output baseline-results.json
+    - baseline-guard scan --format junit --output baseline-results.xml
+  artifacts:
+    reports:
+      codequality: gl-code-quality-report.json
+      junit: baseline-results.xml
+    paths:
+      - baseline-results.json
+      - gl-code-quality-report.json
+      - baseline-results.xml
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+# Generate detailed report
+baseline_report:
+  stage: report
+  image: node:${NODE_VERSION}-alpine
+  dependencies:
+    - setup
+    - baseline_scan
+  script:
+    - echo "📊 Generating detailed HTML report..."
+    - baseline-guard scan --format html --output baseline-report.html
+    - echo "📈 Generating statistics..."
+    - baseline-guard stats > baseline-stats.txt
+  artifacts:
+    paths:
+      - baseline-report.html
+      - baseline-stats.txt
+    expire_in: 1 month
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+# Deploy reports to GitLab Pages
+pages:
+  stage: deploy
+  image: alpine:latest
+  dependencies:
+    - baseline_report
+  script:
+    - mkdir public
+    - cp baseline-report.html public/index.html
+    - cp baseline-stats.txt public/
+    - echo "📊 Baseline Guard reports deployed to GitLab Pages"
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# Security scan with baseline check
+security_baseline:
+  stage: scan
+  image: node:${NODE_VERSION}-alpine
+  dependencies:
+    - setup
+  script:
+    - echo "🔒 Running security-focused Baseline scan..."
+    - baseline-guard scan --errors-only --filter security
+  allow_failure: false
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.jsx"
+        - "**/*.tsx"
+
+# Performance baseline check
+performance_baseline:
+  stage: scan
+  image: node:${NODE_VERSION}-alpine
+  dependencies:
+    - setup
+  script:
+    - echo "⚡ Running performance-focused Baseline scan..."
+    - baseline-guard scan --filter performance --format json --output performance-baseline.json
+  artifacts:
+    paths:
+      - performance-baseline.json
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+# Notification job
+notify_results:
+  stage: report
+  image: alpine:latest
+  dependencies:
+    - baseline_scan
+  script:
+    - echo "📬 Sending Baseline Guard results notification..."
+    - |
+      if [ -f baseline-results.json ]; then
+        COMPLIANCE_SCORE=$(cat baseline-results.json | grep -o '"complianceScore":[0-9]*' | cut -d':' -f2)
+        ERROR_COUNT=$(cat baseline-results.json | grep -o '"error":[0-9]*' | cut -d':' -f2)
+        
+        if [ "$ERROR_COUNT" -gt 0 ]; then
+          echo "❌ Baseline compliance failed with $ERROR_COUNT errors (Score: $COMPLIANCE_SCORE%)"
+        else
+          echo "✅ Baseline compliance passed (Score: $COMPLIANCE_SCORE%)"
+        fi
+      fi
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: always

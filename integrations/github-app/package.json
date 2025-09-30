@@ -1,0 +1,58 @@
+{
+  "name": "baseline-guard-github-app",
+  "version": "1.0.0",
+  "description": "🛡️ Automated web feature compliance checking for GitHub repositories",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "test": "jest",
+    "test:integration": "jest --testMatch='**/tests/integration/**/*.test.js'",
+    "test:webhook": "node tests/webhook-test.js",
+    "lint": "eslint .",
+    "deploy": "npm run build && npm run deploy:heroku",
+    "deploy:heroku": "git push heroku main"
+  },
+  "keywords": [
+    "github-app",
+    "baseline",
+    "web-standards",
+    "compliance",
+    "automation",
+    "ci-cd"
+  ],
+  "author": "Baseline Guard Team",
+  "license": "MIT",
+  "dependencies": {
+    "@octokit/app": "^14.0.0",
+    "@octokit/rest": "^20.0.0",
+    "probot": "^12.3.0",
+    "express": "^4.18.0",
+    "baseline-guard": "^1.0.0",
+    "moment": "^2.29.0",
+    "lodash": "^4.17.0",
+    "yaml": "^2.3.0",
+    "marked": "^9.0.0",
+    "highlight.js": "^11.8.0",
+    "chart.js": "^4.4.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.0",
+    "jest": "^29.6.0",
+    "eslint": "^8.45.0",
+    "@types/node": "^20.4.0",
+    "supertest": "^6.3.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/baseline-guard/github-app.git"
+  },
+  "bugs": {
+    "url": "https://github.com/baseline-guard/github-app/issues"
+  },
+  "homepage": "https://baseline-guard.dev"
+}

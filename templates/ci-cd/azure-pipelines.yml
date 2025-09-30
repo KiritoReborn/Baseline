@@ -1,0 +1,269 @@
+# 🛡️ Baseline Guard Azure DevOps Pipeline
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+  paths:
+    include:
+      - 'src/**'
+      - 'public/**'
+      - '*.json'
+      - '*.js'
+      - '*.ts'
+
+pr:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - 'src/**'
+      - 'public/**'
+      - '*.json'
+      - '*.js'
+      - '*.ts'
+
+schedules:
+  - cron: '0 2 * * *' # Daily at 2 AM UTC
+    displayName: 'Daily Baseline Check'
+    branches:
+      include:
+        - main
+    always: true
+
+variables:
+  nodeVersion: '18.x'
+  baselineTarget: 'widely-available'
+  
+pool:
+  vmImage: 'ubuntu-latest'
+
+stages:
+  - stage: Setup
+    displayName: '📦 Setup Environment'
+    jobs:
+      - job: InstallDependencies
+        displayName: 'Install Dependencies'
+        steps:
+          - task: NodeTool@0
+            displayName: 'Install Node.js'
+            inputs:
+              versionSpec: $(nodeVersion)
+              
+          - task: Cache@2
+            displayName: 'Cache node modules'
+            inputs:
+              key: 'npm | "$(Agent.OS)" | package-lock.json'
+              restoreKeys: |
+                npm | "$(Agent.OS)"
+              path: '$(npm_config_cache)'
+              
+          - script: |
+              npm ci
+              npm install -g baseline-guard
+            displayName: '🔧 Install dependencies and Baseline Guard'
+            
+          - script: baseline-guard --version
+            displayName: '✅ Verify Baseline Guard installation'
+
+  - stage: Scan
+    displayName: '🔍 Baseline Compliance Scan'
+    dependsOn: Setup
+    jobs:
+      - job: BaselineScan
+        displayName: 'Main Baseline Scan'
+        steps:
+          - task: NodeTool@0
+            displayName: 'Setup Node.js'
+            inputs:
+              versionSpec: $(nodeVersion)
+              
+          - script: npm ci && npm install -g baseline-guard
+            displayName: 'Install dependencies'
+            
+          - script: |
+              echo "🛡️ Running Baseline Guard scan..."
+              baseline-guard scan \
+                --target $(baselineTarget) \
+                --format json \
+                --output baseline-results.json
+            displayName: '🔍 Run Baseline scan'
+            continueOnError: true
+            
+          - script: |
+              baseline-guard scan \
+                --format junit \
+                --output baseline-results.xml
+            displayName: '📄 Generate JUnit results'
+            continueOnError: true
+            
+          - task: PublishTestResults@2
+            displayName: '📈 Publish test results'
+            condition: always()
+            inputs:
+              testResultsFormat: 'JUnit'
+              testResultsFiles: 'baseline-results.xml'
+              testRunTitle: 'Baseline Guard Compliance Results'
+              failTaskOnFailedTests: false
+              
+          - script: |
+              if [ -f baseline-results.json ]; then
+                ERROR_COUNT=$(jq '.stats.statusBreakdown.error' baseline-results.json)
+                WARNING_COUNT=$(jq '.stats.statusBreakdown.warning' baseline-results.json)
+                COMPLIANCE_SCORE=$(jq '.stats.complianceScore' baseline-results.json)
+                
+                echo "##vso[task.setvariable variable=errorCount;isOutput=true]$ERROR_COUNT"
+                echo "##vso[task.setvariable variable=warningCount;isOutput=true]$WARNING_COUNT"
+                echo "##vso[task.setvariable variable=complianceScore;isOutput=true]$COMPLIANCE_SCORE"
+                
+                if [ "$ERROR_COUNT" -gt 0 ]; then
+                  echo "❌ Found $ERROR_COUNT Baseline compliance errors"
+                  echo "##vso[task.logissue type=error]Baseline compliance failed with $ERROR_COUNT errors"
+                  exit 1
+                elif [ "$WARNING_COUNT" -gt 0 ]; then
+                  echo "⚠️ Found $WARNING_COUNT Baseline compliance warnings"
+                  echo "##vso[task.logissue type=warning]Baseline compliance passed with $WARNING_COUNT warnings"
+                else
+                  echo "✅ Baseline compliance passed (Score: $COMPLIANCE_SCORE%)"
+                fi
+              fi
+            displayName: '📊 Evaluate scan results'
+            name: 'evaluateResults'
+            
+          - task: PublishBuildArtifacts@1
+            displayName: '📎 Publish scan results'
+            condition: always()
+            inputs:
+              pathToPublish: 'baseline-results.json'
+              artifactName: 'baseline-scan-results'
+              
+      - job: SecurityScan
+        displayName: 'Security-focused Scan'
+        steps:
+          - task: NodeTool@0
+            inputs:
+              versionSpec: $(nodeVersion)
+              
+          - script: npm ci && npm install -g baseline-guard
+            displayName: 'Install dependencies'
+            
+          - script: |
+              echo "🔒 Running security-focused Baseline scan..."
+              baseline-guard scan \
+                --filter security \
+                --format json \
+                --output security-baseline.json
+            displayName: '🔒 Security baseline scan'
+            
+          - task: PublishBuildArtifacts@1
+            displayName: 'Publish security results'
+            inputs:
+              pathToPublish: 'security-baseline.json'
+              artifactName: 'security-baseline-results'
+
+  - stage: Report
+    displayName: '📊 Generate Reports'
+    dependsOn: Scan
+    condition: always()
+    jobs:
+      - job: GenerateReports
+        displayName: 'Generate Detailed Reports'
+        steps:
+          - task: NodeTool@0
+            inputs:
+              versionSpec: $(nodeVersion)
+              
+          - script: npm ci && npm install -g baseline-guard
+            displayName: 'Install dependencies'
+            
+          - task: DownloadBuildArtifacts@0
+            displayName: 'Download scan results'
+            inputs:
+              artifactName: 'baseline-scan-results'
+              downloadPath: '$(System.ArtifactsDirectory)'
+              
+          - script: |
+              echo "📊 Generating HTML report..."
+              baseline-guard scan \
+                --format html \
+                --output baseline-report.html
+            displayName: '📊 Generate HTML report'
+            
+          - script: |
+              echo "📈 Generating statistics..."
+              baseline-guard stats > baseline-stats.txt
+            displayName: '📈 Generate statistics'
+            
+          - task: PublishBuildArtifacts@1
+            displayName: '📎 Publish HTML report'
+            inputs:
+              pathToPublish: 'baseline-report.html'
+              artifactName: 'baseline-html-report'
+              
+          - task: PublishBuildArtifacts@1
+            displayName: '📎 Publish statistics'
+            inputs:
+              pathToPublish: 'baseline-stats.txt'
+              artifactName: 'baseline-statistics'
+
+  - stage: Notify
+    displayName: '💬 Notifications'
+    dependsOn: 
+      - Scan
+      - Report
+    condition: always()
+    jobs:
+      - job: SendNotifications
+        displayName: 'Send Results Notifications'
+        variables:
+          errorCount: $[ stageDependencies.Scan.BaselineScan.outputs['evaluateResults.errorCount'] ]
+          warningCount: $[ stageDependencies.Scan.BaselineScan.outputs['evaluateResults.warningCount'] ]
+          complianceScore: $[ stageDependencies.Scan.BaselineScan.outputs['evaluateResults.complianceScore'] ]
+        steps:
+          - script: |
+              echo "📬 Preparing notification..."
+              echo "Error Count: $(errorCount)"
+              echo "Warning Count: $(warningCount)"
+              echo "Compliance Score: $(complianceScore)%"
+              
+              if [ "$(errorCount)" -gt 0 ]; then
+                echo "##vso[build.addbuildtag]baseline-compliance-failed"
+                STATUS="❌ FAILED"
+              elif [ "$(warningCount)" -gt 0 ]; then
+                echo "##vso[build.addbuildtag]baseline-compliance-warning"
+                STATUS="⚠️ WARNING"
+              else
+                echo "##vso[build.addbuildtag]baseline-compliance-passed"
+                STATUS="✅ PASSED"
+              fi
+              
+              echo "##vso[task.setvariable variable=notificationStatus]$STATUS"
+            displayName: '💬 Prepare notification status'
+            
+          - task: EmailReport@1
+            displayName: '📧 Send email notification'
+            condition: always()
+            inputs:
+              sendMailConditionConfig: 'Always'
+              subject: '🛡️ Baseline Guard Results - $(notificationStatus)'
+              body: |
+                Baseline Guard compliance check completed.
+                
+                **Results:**
+                - Compliance Score: $(complianceScore)%
+                - Errors: $(errorCount)
+                - Warnings: $(warningCount)
+                - Status: $(notificationStatus)
+                
+                **Build Details:**
+                - Build: $(Build.BuildNumber)
+                - Repository: $(Build.Repository.Name)
+                - Branch: $(Build.SourceBranchName)
+                - Commit: $(Build.SourceVersion)
+                
+                [View Build Results]($(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId))
+              
+              to: '$(Build.RequestedForEmail)'
+              cc: '$(Build.QueuedByEmail)'
