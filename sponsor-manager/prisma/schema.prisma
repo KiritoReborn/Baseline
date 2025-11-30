@@ -1,0 +1,68 @@
+datasource db {
+  provider = "sqlite"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Sponsor {
+  id             String    @id @default(cuid())
+  name           String
+  industry       String    // e.g., "Tech", "Food", "Fashion"
+  tier           String    // "Tier 1", "Tier 2", "Tier 3"
+  contactEmail   String?
+  website        String?
+  notes          String?
+
+  // Requirements
+  minViews       Int       @default(0)
+  preferredTypes String    // CSV of preferred content types: "Reel,Tutorial"
+
+  // Analytics / "Memory"
+  totalSpend     Float     @default(0)
+  lastBookedAt   DateTime?
+  rating         Float     @default(5.0) // 1-5 stars (Internal rating)
+
+  matches        Match[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Video {
+  id             String    @id @default(cuid())
+  title          String
+  contentType    String    // "Reel", "Long-form", "Short"
+  category       String    // "Tech", "Lifestyle", "Vlog"
+  status         String    // "Idea", "Scripting", "Filming", "Editing", "Published"
+  publishDate    DateTime?
+
+  // Slots
+  totalSlots     Int       @default(1)
+
+  matches        Match[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Match {
+  id             String    @id @default(cuid())
+
+  sponsor        Sponsor   @relation(fields: [sponsorId], references: [id])
+  sponsorId      String
+
+  video          Video     @relation(fields: [videoId], references: [id])
+  videoId        String
+
+  status         String    // "Suggested", "Confirmed", "Completed", "Rejected"
+  agreedPrice    Float?
+
+  // Why did the AI/Algo pick this?
+  matchScore     Float?    // 0-100
+  matchReason    String?
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([sponsorId, videoId]) // Prevent double booking same sponsor on same video (optional)
+}
